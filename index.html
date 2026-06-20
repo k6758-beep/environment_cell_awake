@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地球訊號監測台 · 環境與人類生態（桌機版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07120E; --bg-2:#0C1C16; --bg-3:#11261F;
+    --glow:#2EE6BE; --leaf:#8DE85C; --sos:#FF7A4D;
+    --ink:#EAF5EF; --ink-dim:#85A095; --ink-faint:#5C7569;
+    --line:rgba(141,232,92,.13); --line-strong:rgba(46,230,190,.30);
+    --rail:260px; --maxw:1120px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);line-height:1.75;
+    background:
+      radial-gradient(1400px 700px at 70% -10%, rgba(46,230,190,.08), transparent 60%),
+      radial-gradient(1000px 600px at 10% 110%, rgba(255,122,77,.06), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .mono{font-family:"Space Mono",monospace}
+  strong{color:var(--leaf);font-weight:700}
+  em{font-style:normal;color:var(--glow);font-weight:700}
+  a{color:inherit}
+
+  /* ===== Layout shell ===== */
+  .app{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh}
+
+  /* ===== Sidebar rail ===== */
+  .rail{
+    position:sticky;top:0;height:100vh;
+    border-right:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(12,28,22,.6), rgba(7,18,14,.9));
+    backdrop-filter:blur(10px);
+    display:flex;flex-direction:column;padding:26px 20px;
+  }
+  .rail .logo{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+  .rail .logo .mark{
+    width:38px;height:38px;border-radius:11px;flex:none;
+    background:linear-gradient(135deg,var(--glow),var(--leaf));
+    display:flex;align-items:center;justify-content:center;
+  }
+  .rail .logo .mark svg{width:21px;height:21px;stroke:#07120E;fill:none;stroke-width:2.2}
+  .rail .logo .txt b{display:block;font-size:14px;font-weight:900;letter-spacing:.3px}
+  .rail .logo .txt span{font-size:10.5px;color:var(--ink-dim);font-family:"Space Mono",monospace;letter-spacing:1px}
+
+  .status{
+    margin:18px 0 22px;padding:12px 14px;border-radius:12px;
+    background:var(--bg-2);border:1px solid var(--line);
+  }
+  .status .row{display:flex;align-items:center;justify-content:space-between}
+  .status .sl{font-family:"Space Mono",monospace;font-size:10.5px;letter-spacing:1px;color:var(--ink-faint)}
+  .status .sv{font-family:"Space Mono",monospace;font-size:12px;color:var(--sos);transition:color .4s}
+  .status.live .sv{color:var(--glow)}
+  .signal{display:flex;align-items:flex-end;gap:3px;height:15px;margin-top:9px}
+  .signal i{width:4px;border-radius:1px;background:var(--ink-faint);transition:background .5s,box-shadow .5s}
+  .signal i:nth-child(1){height:5px}.signal i:nth-child(2){height:8px}
+  .signal i:nth-child(3){height:11px}.signal i:nth-child(4){height:15px}
+  .status.live .signal i{background:var(--glow);box-shadow:0 0 7px rgba(46,230,190,.6)}
+
+  .railnav{display:flex;flex-direction:column;gap:4px;flex:1}
+  .railnav .lab{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:2px;color:var(--ink-faint);padding:4px 12px 8px}
+  .railnav button{
+    display:flex;align-items:center;gap:13px;width:100%;
+    background:none;border:none;cursor:pointer;color:var(--ink-dim);
+    font-family:"Noto Sans TC";font-size:15px;font-weight:700;
+    padding:12px 14px;border-radius:12px;text-align:left;
+    transition:background .18s,color .18s;
+  }
+  .railnav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+  .railnav button:hover{background:rgba(141,232,92,.06);color:var(--ink)}
+  .railnav button.on{background:rgba(46,230,190,.10);color:var(--glow)}
+  .railnav button .step{margin-left:auto;font-family:"Space Mono",monospace;font-size:11px;color:var(--ink-faint)}
+  .railnav button.on .step{color:var(--glow)}
+
+  .rail .foot{font-family:"Space Mono",monospace;font-size:10px;line-height:1.8;color:var(--ink-faint);border-top:1px solid var(--line);padding-top:16px;margin-top:10px}
+
+  /* ===== Main scroll area ===== */
+  .main{height:100vh;overflow-y:auto;overflow-x:hidden}
+  .topstrip{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 48px;border-bottom:1px solid var(--line);
+    background:rgba(7,18,14,.78);backdrop-filter:blur(14px);
+  }
+  .topstrip .where{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:2px;color:var(--ink-dim);text-transform:uppercase}
+  .topstrip .where b{color:var(--glow)}
+  .topstrip .clock{font-family:"Space Mono",monospace;font-size:12px;color:var(--ink-faint)}
+
+  .panel{display:none;padding:46px 48px 80px}
+  .panel.active{display:block;animation:fade .45s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .inner{max-width:var(--maxw);margin:0 auto}
+
+  .eyebrow{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--glow);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:24px;height:1px;background:var(--glow)}
+  h1{font-size:clamp(40px,4.6vw,58px);line-height:1.1;font-weight:900;letter-spacing:-1px;margin-bottom:18px}
+  h2{font-size:30px;font-weight:900;line-height:1.25;margin-bottom:14px}
+  .sectionhead{margin-bottom:30px}
+  .sectionhead .sub{font-size:16px;color:var(--ink-dim);max-width:620px}
+  p{font-size:16px;color:#D3E4DB;margin-bottom:15px}
+  .lead{font-size:18px;color:var(--ink)}
+
+  /* ===== Signal / hero ===== */
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;margin-bottom:34px}
+  .nosig{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:3px;color:var(--sos);border:1px solid rgba(255,122,77,.35);padding:7px 14px;border-radius:999px;display:inline-flex;align-items:center;gap:9px;margin-bottom:22px}
+  .nosig .dot{width:7px;height:7px;border-radius:50%;background:var(--sos);animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+  .hero h1 .hl{color:var(--glow)}
+  .hero .sub{font-size:18px;color:var(--ink-dim);margin-bottom:26px}
+  .cta{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-weight:700;font-size:15px;color:#07120E;background:linear-gradient(135deg,var(--glow),var(--leaf));padding:13px 22px;border-radius:999px;border:none;transition:transform .14s,box-shadow .2s;box-shadow:0 8px 30px rgba(46,230,190,.25)}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(46,230,190,.35)}
+
+  .log{background:var(--bg-2);border:1px solid var(--line-strong);border-radius:22px;overflow:hidden}
+  .log .lh{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);font-family:"Space Mono",monospace;font-size:11px;letter-spacing:1px;color:var(--ink-dim)}
+  .log .lh .led{width:8px;height:8px;border-radius:50%;background:var(--sos);box-shadow:0 0 8px var(--sos);animation:blink 1.4s infinite}
+  .log .lb{padding:20px 22px}
+  .log .t{font-family:"Space Mono",monospace;color:var(--glow);font-size:13px;letter-spacing:1px;margin-bottom:12px}
+  .log p{font-size:15px;color:#C7DAD0;margin-bottom:11px}
+  .log .alert{color:var(--sos);font-weight:700;border-left:2px solid var(--sos);padding-left:13px;margin:13px 0}
+
+  .punch{margin:34px 0;padding:30px 36px;border-radius:22px;background:linear-gradient(135deg,rgba(141,232,92,.12),rgba(46,230,190,.05));border:1px solid var(--line-strong);display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+  .punch .big{font-size:24px;font-weight:900;color:var(--ink);flex:1;min-width:280px}
+  .punch .small{font-size:15px;color:var(--ink-dim);flex:1;min-width:240px}
+
+  .reframe{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
+  .reframe .tag{display:inline-block;font-family:"Space Mono",monospace;font-size:11px;letter-spacing:1px;color:var(--sos);background:rgba(255,122,77,.10);border:1px solid rgba(255,122,77,.25);padding:5px 11px;border-radius:6px;margin-bottom:14px}
+
+  /* ===== Cases ===== */
+  .cases{display:flex;flex-direction:column;gap:30px}
+  .case{display:grid;grid-template-columns:340px 1fr;background:var(--bg-2);border:1px solid var(--line);border-radius:26px;overflow:hidden;transition:border-color .2s}
+  .case:hover{border-color:var(--line-strong)}
+  .case .media{position:relative;padding:34px 30px;display:flex;flex-direction:column;justify-content:space-between;min-height:360px;color:#fff;overflow:hidden}
+  .m1{background:linear-gradient(150deg,#1a4d2e,#0d6b3f,#37b06a)}
+  .m2{background:linear-gradient(150deg,#0b2d4d,#0e5a8a,#1ba0c9)}
+  .m3{background:linear-gradient(150deg,#3a2d12,#6b5520,#a98a2e)}
+  .case .media::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 120% at 0% 0%,transparent,rgba(0,0,0,.4))}
+  .case .media>*{position:relative;z-index:1}
+  .case .media .num{font-family:"Space Mono",monospace;font-size:48px;font-weight:700;opacity:.9}
+  .case .media .place{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:2px;opacity:.9;margin-bottom:10px}
+  .case .media h2{color:#fff;font-size:25px;line-height:1.3;text-shadow:0 2px 18px rgba(0,0,0,.5);margin:0}
+  .case .body{padding:32px 36px}
+  .case .body p{font-size:15.5px}
+  .who{display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;font-size:13.5px;color:var(--ink-dim);font-family:"Space Mono",monospace}
+  .who b{color:var(--leaf);font-weight:700}
+
+  .stat{margin:18px 0;padding:20px 24px;border-radius:16px;background:var(--bg-3);border:1px solid var(--line-strong);display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .stat .big{font-family:"Space Mono",monospace;font-weight:700;font-size:46px;color:var(--glow);line-height:1;flex:none}
+  .stat .txt .lbl{font-size:14px;color:var(--ink-dim)}
+  .stat .txt .viral{font-family:"Space Mono",monospace;font-size:12px;color:var(--sos);margin-top:6px;letter-spacing:.5px}
+
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .insight{padding:16px 18px;border-radius:14px;background:rgba(141,232,92,.07);border:1px dashed var(--line-strong)}
+  .insight.glow{background:rgba(46,230,190,.06)}
+  .insight .h{font-size:12px;font-family:"Space Mono",monospace;letter-spacing:1px;color:var(--leaf);margin-bottom:7px}
+  .insight.glow .h{color:var(--glow)}
+  .insight p{font-size:14px;margin:0;color:#CDE2D6}
+  .reddit{margin-top:14px;padding:15px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px;color:var(--ink-dim)}
+  .reddit b{color:var(--ink)}
+
+  .links{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;text-decoration:none;color:var(--glow);background:rgba(46,230,190,.08);border:1px solid var(--line-strong);padding:8px 14px;border-radius:999px;transition:background .2s,transform .12s}
+  .chip:hover{background:rgba(46,230,190,.16)}
+  .chip.solid{cursor:pointer;color:#07120E;background:linear-gradient(135deg,var(--glow),var(--leaf));border:none;font-weight:700}
+
+  /* video embed */
+  .vcard{border-radius:18px;overflow:hidden;background:var(--bg-2);border:1px solid var(--line);transition:border-color .2s}
+  .vcard:hover{border-color:var(--line-strong)}
+  .facade{position:relative;aspect-ratio:16/9;cursor:pointer;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center}
+  .facade::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,18,14,.2),rgba(7,18,14,.6));transition:background .2s}
+  .facade:hover::after{background:linear-gradient(180deg,rgba(7,18,14,.1),rgba(7,18,14,.5))}
+  .play{position:relative;z-index:2;width:70px;height:70px;border-radius:50%;background:rgba(46,230,190,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 32px rgba(46,230,190,.4);transition:transform .15s}
+  .facade:hover .play{transform:scale(1.08)}
+  .play svg{width:28px;height:28px;margin-left:3px;fill:#07120E}
+  .vmeta{padding:16px 18px}
+  .vmeta .t{font-size:15px;font-weight:700}
+  .vmeta .d{font-size:13px;color:var(--ink-dim);margin-top:3px}
+  .vcard iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+
+  .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .docgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .doc-card{display:flex;gap:14px;align-items:center;text-decoration:none;padding:16px;border-radius:16px;background:var(--bg-2);border:1px solid var(--line);transition:border-color .2s,transform .12s}
+  .doc-card:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+  .doc-ic{flex:none;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:"Space Mono",monospace;font-weight:700;font-size:19px}
+  .ic-net{background:rgba(255,122,77,.15);color:var(--sos)}
+  .ic-yt{background:rgba(46,230,190,.12);color:var(--glow)}
+  .ic-web{background:rgba(141,232,92,.12);color:var(--leaf)}
+  .doc-card .tt{font-size:15px;font-weight:700;line-height:1.35}
+  .doc-card .ds{font-size:13px;color:var(--ink-dim);margin-top:3px}
+
+  /* about you */
+  .ingredients{display:flex;flex-wrap:wrap;gap:11px;margin:10px 0 22px}
+  .ing{font-size:15px;font-weight:700;padding:11px 18px;border-radius:14px;background:var(--bg-3);border:1px solid var(--line)}
+  .ing .src{font-size:11px;color:var(--ink-faint);font-weight:400;display:block;margin-top:2px;font-family:"Space Mono",monospace}
+  .impact{margin:22px 0;padding:32px;border-radius:22px;text-align:center;background:linear-gradient(135deg,rgba(255,122,77,.14),rgba(46,230,190,.06));border:1px solid rgba(255,122,77,.3)}
+  .impact .small{font-size:14px;color:var(--ink-dim);font-family:"Space Mono",monospace;letter-spacing:1px}
+  .impact .bigt{font-size:30px;font-weight:900;margin-top:8px}
+  .impact .bigt span{color:var(--sos)}
+
+  .q-intro{font-size:13px;color:var(--ink-dim);margin:28px 0 14px;font-family:"Space Mono",monospace;letter-spacing:1px}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .qcard{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);overflow:hidden;cursor:pointer;transition:border-color .2s}
+  .qcard:hover{border-color:var(--line-strong)}
+  .qcard.open{border-color:var(--line-strong)}
+  .qhead{display:flex;gap:13px;align-items:flex-start;padding:17px 18px}
+  .qn{font-family:"Space Mono",monospace;color:var(--glow);font-weight:700;font-size:15px;flex:none}
+  .qt{font-size:15.5px;font-weight:500;flex:1}
+  .qarrow{flex:none;color:var(--ink-faint);transition:transform .3s;margin-top:2px}
+  .qcard.open .qarrow{transform:rotate(180deg);color:var(--glow)}
+  .qbody{max-height:0;overflow:hidden;transition:max-height .35s ease}
+  .qbody .ib{padding:0 18px 18px 48px;font-size:14px;color:var(--ink-dim)}
+  .qbody .ib b{color:var(--leaf)}
+
+  /* activities */
+  .acts{display:flex;flex-direction:column;gap:18px}
+  .act{border-radius:22px;overflow:hidden;background:var(--bg-2);border:1px solid var(--line);transition:border-color .2s}
+  .act:hover{border-color:var(--line-strong)}
+  .act-head{padding:22px 26px;cursor:pointer;display:flex;gap:18px;align-items:center}
+  .act-badge{flex:none;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:25px}
+  .b1{background:rgba(46,230,190,.13)}.b2{background:rgba(141,232,92,.13)}.b3{background:rgba(255,122,77,.13)}
+  .act-head .meta{flex:1}
+  .act-head .kicker{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:1px;color:var(--ink-dim)}
+  .act-head .name{font-size:21px;font-weight:900;margin-top:2px}
+  .act-head .pill{display:inline-block;font-size:11.5px;font-family:"Space Mono",monospace;color:var(--glow);border:1px solid var(--line-strong);border-radius:6px;padding:3px 10px;margin-left:12px}
+  .act-head .toggle{flex:none;color:var(--ink-faint);transition:transform .3s}
+  .act.open .toggle{transform:rotate(180deg);color:var(--glow)}
+  .act-body{max-height:0;overflow:hidden;transition:max-height .5s ease}
+  .act-body .ib{padding:6px 26px 26px;border-top:1px solid var(--line)}
+  .act-cols{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+  .act-body h4{font-size:13px;font-family:"Space Mono",monospace;letter-spacing:1px;color:var(--leaf);margin:18px 0 9px}
+  .act-body p{font-size:15px;margin-bottom:9px}
+  .act-body ul{list-style:none;margin:0 0 10px;padding:0}
+  .act-body li{font-size:15px;color:#CDE2D6;padding:6px 0 6px 20px;position:relative}
+  .act-body li::before{content:"";position:absolute;left:0;top:15px;width:6px;height:6px;border-radius:50%;background:var(--glow)}
+  .roles{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .role{font-size:13.5px;padding:6px 13px;border-radius:999px;background:var(--bg-3);border:1px solid var(--line)}
+  .scorebox{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+  .score{font-size:13.5px;padding:7px 14px;border-radius:999px;background:rgba(141,232,92,.08);border:1px solid var(--line);color:var(--leaf)}
+
+  .igpost{border-radius:18px;overflow:hidden;background:#0b0f0d;border:1px solid var(--line-strong);max-width:360px}
+  .ig-top{display:flex;align-items:center;gap:11px;padding:13px 15px}
+  .ig-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#1ba0c9,#0e5a8a);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .ig-top .h{font-size:14px;font-weight:700;color:#fff;font-family:"Space Mono",monospace}
+  .ig-top .l{font-size:11px;color:var(--ink-faint)}
+  .ig-img{height:170px;background:linear-gradient(135deg,#0b2d4d,#0e5a8a,#1ba0c9);display:flex;align-items:center;justify-content:center;font-size:54px}
+  .ig-acts{display:flex;gap:18px;padding:12px 15px 4px;font-size:21px}
+  .ig-cap{padding:0 15px 14px;font-size:14px;color:#D3E4DB}
+  .ig-cap b{color:#fff;font-family:"Space Mono",monospace}
+  .ig-cap .tags{color:var(--glow);margin-top:7px;display:block;font-size:13.5px}
+  .ig-note{font-size:11px;color:var(--ink-faint);text-align:center;padding-bottom:13px;font-family:"Space Mono",monospace}
+
+  .finale{margin-top:30px;padding:40px;border-radius:24px;text-align:center;background:linear-gradient(160deg,rgba(46,230,190,.12),rgba(255,122,77,.07));border:1px solid var(--line-strong)}
+  .finale .q{font-size:22px;font-weight:900;margin:16px 0 6px}
+  .finale .q span{color:var(--glow)}
+
+  /* ===== Responsive fallback (narrow desktop windows / tablets) ===== */
+  @media (max-width:1040px){
+    .hero{grid-template-columns:1fr;gap:30px}
+    .reframe{grid-template-columns:1fr;gap:22px}
+    .vgrid,.docgrid,.qgrid,.twocol,.act-cols{grid-template-columns:1fr}
+    .case{grid-template-columns:1fr}
+    .case .media{min-height:200px}
+  }
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr}
+    .rail{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;gap:16px;padding:12px 16px;overflow-x:auto;z-index:60}
+    .rail .logo{margin:0;flex:none}
+    .status{display:none}
+    .railnav{flex-direction:row;flex:none;gap:4px}
+    .railnav .lab,.railnav .step{display:none}
+    .railnav button{padding:9px 12px;font-size:13px;white-space:nowrap}
+    .rail .foot{display:none}
+    .main{height:auto}
+    .panel{padding:30px 20px 60px}
+    .topstrip{padding:12px 20px}
+  }
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="rail">
+    <div class="logo">
+      <div class="mark"><svg viewBox="0 0 24 24"><path d="M3 18l4-4 4 3 6-7"/><path d="M2 12c4-6 16-6 20 0"/></svg></div>
+      <div class="txt"><b>地球訊號監測台</b><span>EARTH SIGNAL · v1</span></div>
+    </div>
+
+    <div class="status" id="status">
+      <div class="row"><span class="sl">SIGNAL STATUS</span><span class="sv mono" id="sigtext">NO SIGNAL</span></div>
+      <div class="signal" id="signal"><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <nav class="railnav">
+      <div class="lab">CHANNELS</div>
+      <button class="on" data-tab="signal" onclick="go('signal')">
+        <svg viewBox="0 0 24 24"><path d="M3 18l4-4 4 3 6-7"/><path d="M2 12c4-6 16-6 20 0"/></svg>訊號<span class="step mono">00</span></button>
+      <button data-tab="stories" onclick="go('stories')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>真實故事<span class="step mono">01</span></button>
+      <button data-tab="video" onclick="go('video')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>影片牆<span class="step mono">02</span></button>
+      <button data-tab="you" onclick="go('you')">
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.7A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>關於你<span class="step mono">03</span></button>
+      <button data-tab="tasks" onclick="go('tasks')">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>課堂任務<span class="step mono">04</span></button>
+    </nav>
+
+    <div class="foot mono">環境與人類生態<br>餐飲產業 × 永續<br>SIGNAL RESTORED ✦</div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main" id="scroller">
+    <div class="topstrip">
+      <span class="where mono">頻道 / <b id="wherenow">訊號</b></span>
+      <span class="clock mono" id="clock">04:00 · 餐廳後場</span>
+    </div>
+
+    <!-- TAB 1 SIGNAL -->
+    <section class="panel active" id="p-signal">
+      <div class="inner">
+        <div class="hero">
+          <div>
+            <span class="nosig mono"><span class="dot"></span>NO SIGNAL · 收訊中斷</span>
+            <h1>如果你的手機突然<span class="hl">沒訊號</span>了，你會發現大自然其實一直在「<span class="hl">求救</span>」。</h1>
+            <p class="sub">給每天滑手機、卻很少走進森林與海邊的你。</p>
+            <button class="cta" onclick="go('stories')">接回訊號，看三個真實故事
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#07120E" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="log">
+            <div class="lh mono"><span class="led"></span>TRANSMISSION LOG · 04:00</div>
+            <div class="lb">
+              <div class="t mono">// 凌晨四點，餐廳後場</div>
+              <p>你正在準備早餐備料。冰箱裡的海鮮、蔬菜、肉品，全都來自不同地方。</p>
+              <p>突然有人告訴你：</p>
+              <p class="alert">「再過三十年，你熟悉的鮭魚可能更難捕到，珊瑚礁大量消失，許多水果產量下降，海岸線逐漸被侵蝕。」</p>
+              <p style="margin:0">這不是科幻電影，而是許多環境科學家長期關注的問題。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="punch">
+          <div class="big">你今天吃的每一份餐點，都來自環境系統。</div>
+          <div class="small">沒有健康的森林、水源、土壤與海洋，就沒有餐飲產業。而世界上已經出現許多成功案例，證明人類不只是破壞者，也可以是修復者。</div>
+        </div>
+
+        <div class="reframe">
+          <div>
+            <span class="tag mono">RECONNECTING…</span>
+            <h2>人類不只是破壞者，也可以是修復者。</h2>
+            <p>環境保護常常聽起來像一個遙遠的口號。但只要有人開始行動，受損的土地、海洋與森林，真的能被救回來。</p>
+            <p class="lead"><strong>接下來三個故事都是真的。</strong>每一個，都從一個普通人、一個念頭開始。</p>
+          </div>
+          <div class="links">
+            <span class="chip solid" onclick="go('stories')">看三個真實故事 →</span>
+            <span class="chip" onclick="go('video')">▶ 直接看影片</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 STORIES -->
+    <section class="panel" id="p-stories">
+      <div class="inner">
+        <div class="sectionhead">
+          <div class="eyebrow mono">三個真實故事 · REAL STORIES</div>
+          <h2>改變，從一個人開始。</h2>
+          <p class="sub">這些不是電影情節，而是正在發生的事。每個故事都有可以追下去的影片與連結。</p>
+        </div>
+
+        <div class="cases">
+          <!-- CASE 1 -->
+          <article class="case">
+            <div class="media m1">
+              <div class="num mono">01</div>
+              <div>
+                <div class="place mono">📍 COSTA RICA · 2009</div>
+                <h2>一位衝浪客種下第一棵樹，<br>改變整片海岸</h2>
+              </div>
+            </div>
+            <div class="body">
+              <span class="who mono">主角 <b>Max Tattenbach</b> · 一個愛衝浪的年輕人</span>
+              <p>他發現照片中的海岸不是想像中的熱帶天堂，而是光禿禿的土地、烈日曝曬、幾乎沒有樹蔭、野生動物很少出現。原因要追溯到 1940–1970 年代——當地大量森林被燒毀改成牧場，森林消失後土壤退化、水土流失、動物失去棲地。</p>
+              <p>許多人認為「森林回不來了」。但他不相信，開始號召朋友一起種樹。第一年只有少數志工，後來學生、遊客、居民陸續加入，慢慢變成一場全民行動。</p>
+              <div class="stat" data-target="100000" data-suffix=" 棵+">
+                <div class="big mono" data-count>0</div>
+                <div class="txt"><div class="lbl">原生樹木種在 34 個海灘（Costas Verdes，至 2026）</div>
+                <div class="viral mono">🔥 乾枯海岸重新長成森林，吼猴與松鼠回來了</div></div>
+              </div>
+              <div class="twocol">
+                <div class="insight"><div class="h mono">最動人的不是樹，是時間</div><p>這些樹很多要十幾年後才長大。他們知道自己未必能享受成果，但仍願意做。</p></div>
+                <div class="insight glow"><div class="h mono">給餐飲系學生的思考</div><p>森林是天然的水庫、空氣清淨機與防洪系統。<b style="color:var(--leaf)">沒有森林，就沒有穩定農業；沒有穩定農業，就沒有穩定食材。</b></p></div>
+              </div>
+              <div class="links">
+                <a class="chip" href="https://costasverdes.org/" target="_blank" rel="noopener">🌱 Costas Verdes 官網</a>
+                <a class="chip" href="https://www.theguardian.com/global-development/2026/jun/02/costa-rica-coastline-costas-verdes-native-trees" target="_blank" rel="noopener">📰 衛報報導</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- CASE 2 -->
+          <article class="case">
+            <div class="media m2">
+              <div class="num mono">02</div>
+              <div>
+                <div class="place mono">📍 NETHERLANDS / OCEAN · 2011</div>
+                <h2>17 歲少年不相信海洋<br>只能繼續變髒</h2>
+              </div>
+            </div>
+            <div class="body">
+              <span class="who mono">主角 <b>Boyan Slat</b> · 17 歲高中生</span>
+              <p>他潛水時發現：海裡的塑膠垃圾竟然比魚還多。大多數人看到垃圾只會抱怨，他卻開始想——「如果垃圾會被洋流集中，能不能利用洋流把它收集起來？」</p>
+              <p>當時很多專家認為不可能、成本太高。但他沒放棄，2013 年成立 The Ocean Cleanup。剛開始連設備都失敗：系統斷裂、塑膠漏掉、被媒體批評。團隊持續修正設計，一次又一次測試、出海。</p>
+              <div class="stat" data-target="50000000" data-suffix=" 公斤+">
+                <div class="big mono" data-count>0</div>
+                <div class="txt"><div class="lbl">已清除的海洋與河川垃圾（至 2026）</div>
+                <div class="viral mono">🔥 約等於數千輛汽車的重量、幾十億個塑膠袋</div></div>
+              </div>
+              <p style="font-size:15px">河川攔截系統已部署於多個國家、20 套以上設備運作，目標是 <strong>2040 年前清除 90% 海洋漂浮塑膠</strong>。</p>
+              <div class="twocol">
+                <div class="insight"><div class="h mono">它特別的地方？</div><p>結合工程、科技、AI、無人機與海洋科學。<b>現代環保越來越像科技創業。</b></p></div>
+                <div class="vcard">
+                  <div class="facade" data-yt="YGNrgdHEVUM" style="background-image:linear-gradient(135deg,#0b2d4d,#0e5a8a)"><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+                  <div class="vmeta"><div class="t">海洋塑膠汙染現場</div><div class="d">點擊播放</div></div>
+                </div>
+              </div>
+              <div class="reddit">💬 <b>網友真實反應：</b>許多人對清理成果表示驚訝，也有人指出——比起清理，更重要的是阻止新的塑膠繼續流入海洋，因此河川攔截系統特別受到關注。</div>
+              <div class="links">
+                <a class="chip" href="https://theoceancleanup.com/" target="_blank" rel="noopener">🌊 官方網站</a>
+                <a class="chip" href="https://www.youtube.com/@TheOceanCleanup" target="_blank" rel="noopener">▶ YouTube 頻道</a>
+                <a class="chip" href="https://theoceancleanup.com/rivers/" target="_blank" rel="noopener">🛶 河川攔截技術</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- CASE 3 -->
+          <article class="case">
+            <div class="media m3">
+              <div class="num mono">03</div>
+              <div>
+                <div class="place mono">📍 CHINA · 2000s—</div>
+                <h2>「石頭山」變回<br>綠色山林</h2>
+              </div>
+            </div>
+            <div class="body">
+              <span class="who mono">關鍵字 <b>石漠化</b> · 土地退化的極端樣貌</span>
+              <p>有一種土地退化現象叫「石漠化」：當森林被過度砍伐，雨水把土壤沖走，最後只剩岩石裸露。從空中看，像月球表面——農作物難以生長，居民生活困難。</p>
+              <p>2000 年後，中國西南喀斯特地區推動大規模生態修復工程，包括退耕還林、植樹造林、水土保持、生態治理。多年後衛星影像顯示：大片區域重新綠化。研究指出，生態工程是植被恢復的重要原因之一。</p>
+              <div class="insight glow" style="margin-top:6px"><div class="h mono">為什麼重要？</div><p>很多人覺得「環境破壞是不可逆的」。但這個案例證明——<b style="color:var(--glow)">只要政策、科學與民眾合作，即使嚴重受損的土地也能恢復。</b></p></div>
+              <div class="links"><a class="chip" href="https://arxiv.org/abs/2202.07990" target="_blank" rel="noopener">📄 相關研究（arXiv）</a></div>
+            </div>
+          </article>
+        </div>
+
+        <div style="text-align:center;margin-top:30px"><span class="chip solid" onclick="go('you')">那這跟「我」有什麼關係？ →</span></div>
+      </div>
+    </section>
+
+    <!-- TAB 3 VIDEO -->
+    <section class="panel" id="p-video">
+      <div class="inner">
+        <div class="sectionhead">
+          <div class="eyebrow mono">影片牆 · WATCH</div>
+          <h2>不想讀字？那就用看的。</h2>
+          <p class="sub">挑一部你最有感覺的開始。被譽為最能改變年輕人環境觀念的影片，都在這裡。</p>
+        </div>
+        <div class="vgrid">
+          <div class="vcard">
+            <div class="facade" data-yt="GfO-3Oir-qM" style="background-image:linear-gradient(135deg,#1a4d2e,#0d6b3f)"><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+            <div class="vmeta"><div class="t">紀錄片：我們與地球的關係</div><div class="d">點擊播放 · 被譽為最能改變年輕人環境觀念的影片之一</div></div>
+          </div>
+          <div class="vcard">
+            <div class="facade" data-yt="YGNrgdHEVUM" style="background-image:linear-gradient(135deg,#0b2d4d,#0e5a8a)"><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+            <div class="vmeta"><div class="t">海洋塑膠汙染現場</div><div class="d">點擊播放 · 課堂活動參考素材</div></div>
+          </div>
+        </div>
+
+        <div class="eyebrow mono" style="margin-top:34px">延伸觀看 · 紀錄片片單</div>
+        <div class="docgrid">
+          <a class="doc-card" href="https://www.netflix.com/title/80049832" target="_blank" rel="noopener"><div class="doc-ic ic-net">N</div><div><div class="tt">Our Planet（我們的星球）</div><div class="ds">Netflix · 用震撼空拍展示生態系與人類的關係</div></div></a>
+          <a class="doc-card" href="https://www.netflix.com/title/80216393" target="_blank" rel="noopener"><div class="doc-ic ic-net">N</div><div><div class="tt">David Attenborough：A Life on Our Planet</div><div class="ds">Netflix · 一位自然學者對地球的證詞</div></div></a>
+          <a class="doc-card" href="https://www.youtube.com/@TheOceanCleanup/videos" target="_blank" rel="noopener"><div class="doc-ic ic-yt">▶</div><div><div class="tt">The Ocean Cleanup 紀錄系列</div><div class="ds">YouTube · 真實記錄從失敗到成功的海洋清理歷程</div></div></a>
+          <a class="doc-card" href="https://theoceancleanup.com/projects/" target="_blank" rel="noopener"><div class="doc-ic ic-web">✦</div><div><div class="tt">The Ocean Cleanup Projects</div><div class="ds">官網 · 看看現在的清理系統長什麼樣</div></div></a>
+          <a class="doc-card" href="https://costasverdes.org/" target="_blank" rel="noopener"><div class="doc-ic ic-web">🌱</div><div><div class="tt">Costas Verdes</div><div class="ds">官網 · 海岸重新長出森林的全紀錄</div></div></a>
+          <a class="doc-card" href="https://theoceancleanup.com/rivers/" target="_blank" rel="noopener"><div class="doc-ic ic-web">🛶</div><div><div class="tt">River Interceptor</div><div class="ds">官網 · 在垃圾流入海洋前就攔下來</div></div></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 YOU -->
+    <section class="panel" id="p-you">
+      <div class="inner">
+        <div class="sectionhead">
+          <div class="eyebrow mono">這跟你有關 · ABOUT YOU</div>
+          <h2>餐飲業看起來在料理食材，其實是在經營整個生態系統的成果。</h2>
+        </div>
+        <p>你每天會用到的這些東西，全部來自健康的自然環境：</p>
+        <div class="ingredients">
+          <span class="ing">🌾 稻米<span class="src">soil + water</span></span>
+          <span class="ing">🍵 茶葉<span class="src">forest + climate</span></span>
+          <span class="ing">🥬 蔬菜<span class="src">soil + rain</span></span>
+          <span class="ing">🍊 水果<span class="src">bees + season</span></span>
+          <span class="ing">🐟 海鮮<span class="src">clean ocean</span></span>
+          <span class="ing">🌶️ 香料<span class="src">biodiversity</span></span>
+        </div>
+        <p>如果森林消失、水源污染、海洋塑膠增加，最後受到衝擊的不是環保人士——</p>
+        <div class="impact">
+          <div class="small mono">// FINAL IMPACT</div>
+          <div class="bigt">而是 <span>每天吃飯的所有人。</span></div>
+        </div>
+        <p style="margin-top:18px">當消費者願意支持永續餐廳時，市場就會改變。而那個改變，可能從你未來開的第一家店開始。</p>
+
+        <div class="q-intro mono">// 延伸思考 — 點開每一題，想想你的答案</div>
+        <div class="qgrid">
+          <div class="qcard" onclick="toggleQ(this)"><div class="qhead"><span class="qn mono">Q1</span><span class="qt">如果你開設一家餐廳，你會如何減少食物浪費？</span><span class="qarrow">▾</span></div><div class="qbody"><div class="ib">想想：備料份量怎麼抓？賣不完的食材能不能變成新菜色？廚餘可以怎麼處理？<b>提示：減少浪費通常同時也在省成本。</b></div></div></div>
+          <div class="qcard" onclick="toggleQ(this)"><div class="qhead"><span class="qn mono">Q2</span><span class="qt">一次性餐具真的比較方便嗎？它的環境成本是什麼？</span><span class="qarrow">▾</span></div><div class="qbody"><div class="ib">方便的代價往往被算在「別人」與「未來」身上。<b>它的成本不會消失，只是被推遲、被轉移。</b></div></div></div>
+          <div class="qcard" onclick="toggleQ(this)"><div class="qhead"><span class="qn mono">Q3</span><span class="qt">未來餐飲業是否應該優先使用在地食材？</span><span class="qarrow">▾</span></div><div class="qbody"><div class="ib">在地食材通常運送里程短、碳排低、也更新鮮。<b>但價格、季節與供應穩定度也要一起考量——這就是經營決策。</b></div></div></div>
+          <div class="qcard" onclick="toggleQ(this)"><div class="qhead"><span class="qn mono">Q4</span><span class="qt">當消費者願意支持永續餐廳，會如何改變市場？</span><span class="qarrow">▾</span></div><div class="qbody"><div class="ib">需求會帶動供給。<b>越多人願意選永續，永續就越不會是「比較貴的選項」，而變成「正常的選項」。</b></div></div></div>
+          <div class="qcard" onclick="toggleQ(this)"><div class="qhead"><span class="qn mono">Q5</span><span class="qt">如果你是餐飲店長，你願意為環保多付多少成本？</span><span class="qarrow">▾</span></div><div class="qbody"><div class="ib">這題沒有標準答案。<b>但你給的數字，其實反映了你怎麼看待自己和環境的關係。</b></div></div></div>
+        </div>
+
+        <div class="impact" style="margin-top:26px;background:linear-gradient(160deg,rgba(46,230,190,.12),rgba(141,232,92,.06));border-color:var(--line-strong)">
+          <div class="bigt" style="font-size:24px">環境問題看起來巨大，但真正的改變，<br>往往從一個人、一棵樹、一個想法開始。</div>
+          <p style="font-size:15px;color:var(--ink-dim);margin:14px 0 0">而今天在滑手機讀到這裡的你，也可能是下一個改變故事的起點。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5 TASKS -->
+    <section class="panel" id="p-tasks">
+      <div class="inner">
+        <div class="sectionhead">
+          <div class="eyebrow mono">課堂任務 · YOUR TURN</div>
+          <h2>讀完了，換你動手。</h2>
+          <p class="sub">點開每個任務看完整玩法。三選一，或全部都玩。</p>
+        </div>
+        <div class="acts">
+          <!-- ACT1 -->
+          <article class="act" onclick="toggleAct(this)">
+            <div class="act-head">
+              <div class="act-badge b1">📱</div>
+              <div class="meta"><div class="kicker mono">ACTIVITY 01 · 個人創意</div><div class="name">如果大自然有 IG 帳號，牠們會發什麼文？<span class="pill mono">⏱ 20–30 分鐘</span></div></div>
+              <svg class="toggle" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div class="act-body"><div class="ib"><div class="act-cols">
+              <div>
+                <h4 class="mono">活動理念</h4>
+                <p>你每天都在看 IG、Threads、TikTok。如果森林、海洋、魚類、珊瑚礁也有自己的帳號，牠們會發什麼？透過擬人化創作，站在環境的角度思考。</p>
+                <h4 class="mono">抽籤扮演（擇一）</h4>
+                <div class="roles"><span class="role">🐢 海龜</span><span class="role">🪸 珊瑚</span><span class="role">🐋 鯨魚</span><span class="role">🌳 樹木</span><span class="role">🏞️ 河流</span><span class="role">🌲 森林</span><span class="role">🟤 土壤</span><span class="role">🐝 蜜蜂</span></div>
+                <h4 class="mono">任務：設計一則 IG 貼文</h4>
+                <ul><li>帳號名稱（例：@lonely_turtle、@forest_reborn）</li><li>貼文照片內容（用文字描述）</li><li>貼文文字（用第一人稱說出牠的心聲）</li><li>至少 5 個 hashtag</li></ul>
+                <h4 class="mono">分享環節 · 全班票選</h4>
+                <div class="scorebox"><span class="score">最好笑</span><span class="score">最感人</span><span class="score">最有創意</span><span class="score">最值得按讚</span></div>
+              </div>
+              <div>
+                <div class="igpost">
+                  <div class="ig-top"><div class="ig-av">🐢</div><div><div class="h mono">lonely_turtle</div><div class="l">太平洋 · 海面下 12 公尺</div></div></div>
+                  <div class="ig-img">🥤</div>
+                  <div class="ig-acts">❤️ 💬 ✈️</div>
+                  <div class="ig-cap"><b>lonely_turtle</b> 今天又吞下三個塑膠袋。人類說那是垃圾，但對我來說那是晚餐。<span class="tags">#救救海洋 #其實我不想吃塑膠 #塑膠不是食物 #海龜的午餐 #你丟的我吃</span></div>
+                  <div class="ig-note mono">↑ 範例貼文 · 換你做做看</div>
+                </div>
+              </div>
+            </div></div></div>
+          </article>
+
+          <!-- ACT2 -->
+          <article class="act" onclick="toggleAct(this)">
+            <div class="act-head">
+              <div class="act-badge b2">🍽️</div>
+              <div class="meta"><div class="kicker mono">ACTIVITY 02 · 小組競賽</div><div class="name">24 小時環保餐廳生存戰<span class="pill mono">👥 每組 4–6 人</span></div></div>
+              <svg class="toggle" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div class="act-body"><div class="ib"><div class="act-cols">
+              <div>
+                <h4 class="mono">情境設定</h4>
+                <p>時間是 <strong>2035 年</strong>。極端氣候影響全球食材供應，你的餐廳面臨危機。環保不是口號，而是經營決策。</p>
+                <h4 class="mono">每組抽一張挑戰卡</h4>
+                <ul><li>🐟 鮭魚價格暴漲 300%</li><li>📦 塑膠餐盒禁止使用</li><li>💧 缺水造成蔬菜減產</li><li>🍃 顧客要求低碳餐點</li><li>♻️ 政府規定減少廚餘 30%</li></ul>
+              </div>
+              <div>
+                <h4 class="mono">設計你的餐廳</h4>
+                <ul><li>菜單</li><li>採購策略</li><li>包裝方式</li><li>廚餘處理方法</li><li>宣傳口號</li></ul>
+                <h4 class="mono">發表 · 3 分鐘簡報</h4>
+                <p>向全班推銷你的餐廳。</p>
+                <h4 class="mono">評分項目</h4>
+                <div class="scorebox"><span class="score">創意</span><span class="score">可行性</span><span class="score">永續程度</span><span class="score">團隊合作</span></div>
+                <p style="font-size:13.5px;color:var(--ink-dim);margin-top:12px">💡 環保與未來工作高度相關，也直接影響餐廳獲利。</p>
+              </div>
+            </div></div></div>
+          </article>
+
+          <!-- ACT3 -->
+          <article class="act" onclick="toggleAct(this)">
+            <div class="act-head">
+              <div class="act-badge b3">📺</div>
+              <div class="meta"><div class="kicker mono">ACTIVITY 03 · 沉浸式團體</div><div class="name">地球未來新聞台 — 現場報導<span class="pill mono">👥 每組 5–8 人</span></div></div>
+              <svg class="toggle" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div class="act-body"><div class="ib"><div class="act-cols">
+              <div>
+                <h4 class="mono">任務</h4>
+                <p>穿越到 <strong>2050 年</strong>，製作一段「未來新聞」短影音。每組抽一個主題：</p>
+                <ul><li>主題 A：森林成功復育</li><li>主題 B：海洋垃圾消失 90%</li><li>主題 C：全球糧食危機</li><li>主題 D：台灣全面使用循環餐具</li><li>主題 E：蜜蜂大量消失</li></ul>
+                <h4 class="mono">組員角色（自由分配）</h4>
+                <div class="roles"><span class="role">🎤 主播</span><span class="role">📹 記者</span><span class="role">🔬 專家</span><span class="role">🧍 民眾</span><span class="role">🧑‍🍳 店家老闆</span><span class="role">🏛️ 政府官員</span></div>
+              </div>
+              <div>
+                <h4 class="mono">演出範例</h4>
+                <p style="font-size:14px;color:var(--ink-dim)"><b style="color:var(--glow)">主播：</b>歡迎收看 2050 新聞。<br><b style="color:var(--glow)">記者：</b>我現在位於成功復育的森林現場。<br><b style="color:var(--glow)">專家：</b>過去 30 年種植超過 100 萬棵樹。<br><b style="color:var(--glow)">民眾：</b>小時候根本看不到這些動物。</p>
+                <h4 class="mono">評分項目</h4>
+                <div class="scorebox"><span class="score">創意</span><span class="score">幽默感</span><span class="score">環境知識</span><span class="score">表演投入度</span></div>
+              </div>
+            </div></div></div>
+          </article>
+        </div>
+
+        <div class="finale">
+          <div class="eyebrow mono" style="justify-content:center">震撼提問 · FINAL</div>
+          <div class="q">Q1：假設 2050 年的新聞真的出現，你希望播出的是<span>哪一則</span>？</div>
+          <div class="q">Q2：那<span>今天的你</span>，能為那則新聞做什麼？</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  var scroller = document.getElementById('scroller');
+  var names = {signal:'訊號',stories:'真實故事',video:'影片牆',you:'關於你',tasks:'課堂任務'};
+  var map = {signal:'p-signal',stories:'p-stories',video:'p-video',you:'p-you',tasks:'p-tasks'};
+
+  function go(tab){
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    document.getElementById(map[tab]).classList.add('active');
+    document.querySelectorAll('.railnav button').forEach(function(b){b.classList.toggle('on', b.dataset.tab===tab)});
+    document.getElementById('wherenow').textContent = names[tab];
+    scroller.scrollTop = 0;
+    setSignal(tab!=='signal');
+  }
+  function toggleQ(el){var b=el.querySelector('.qbody');var o=el.classList.toggle('open');b.style.maxHeight=o?b.scrollHeight+'px':0;}
+  function toggleAct(el){var b=el.querySelector('.act-body');var o=el.classList.toggle('open');b.style.maxHeight=o?b.scrollHeight+'px':0;if(o){setTimeout(function(){b.style.maxHeight=b.scrollHeight+'px';},420);}}
+
+  /* click-to-load YouTube */
+  document.querySelectorAll('.facade').forEach(function(f){
+    f.addEventListener('click', function(){
+      var ifr=document.createElement('iframe');
+      ifr.src='https://www.youtube.com/embed/'+f.dataset.yt+'?autoplay=1&rel=0&playsinline=1';
+      ifr.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';
+      ifr.allowFullscreen=true;
+      f.parentNode.replaceChild(ifr,f);
+    });
+  });
+
+  /* counters */
+  var counted=new WeakSet();
+  function animate(box){
+    if(counted.has(box))return; counted.add(box);
+    var el=box.querySelector('[data-count]'),target=+box.dataset.target,suffix=box.dataset.suffix||'',dur=1500,t0=null;
+    function fmt(n){return Math.floor(n).toLocaleString('en-US');}
+    function step(ts){if(!t0)t0=ts;var p=Math.min((ts-t0)/dur,1),e=1-Math.pow(1-p,3);el.textContent=fmt(target*e)+(p===1?suffix:'');if(p<1)requestAnimationFrame(step);}
+    requestAnimationFrame(step);
+  }
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)animate(e.target);});},{root:scroller,threshold:.4});
+  document.querySelectorAll('.stat[data-target]').forEach(function(b){io.observe(b);});
+
+  /* signal status */
+  var status=document.getElementById('status'),sigtext=document.getElementById('sigtext');
+  function setSignal(live){status.classList.toggle('live',live);sigtext.textContent=live?'SIGNAL RESTORED':'NO SIGNAL';}
+  scroller.addEventListener('scroll',function(){
+    var onSignal=document.getElementById('p-signal').classList.contains('active');
+    setSignal(!onSignal || scroller.scrollTop>80);
+  },{passive:true});
+
+  /* clock */
+  (function(){var base=4*60,c=document.getElementById('clock');setInterval(function(){base=(base+1)%1440;var h=String(Math.floor(base/60)).padStart(2,'0'),m=String(base%60).padStart(2,'0');c.textContent=h+':'+m+' · 餐廳後場';},4000);})();
+</script>
+</body>
+</html>
